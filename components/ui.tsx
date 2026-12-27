@@ -293,3 +293,15 @@ export function PageHeader({
     </div>
   );
 }
+
+/** Shown the moment a link is clicked, while the page reads from Firestore. */
+export function PageLoading() {
+  return (
+    <p
+      role="status"
+      style={{ margin: 0, fontSize: 14, color: "var(--muted-foreground)" }}
+    >
+      Loading…
+    </p>
+  );
+}

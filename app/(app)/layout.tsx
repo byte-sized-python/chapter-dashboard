@@ -1,5 +1,7 @@
+import { Suspense } from "react";
+
 import { Sidebar, type NavItem } from "@/components/Sidebar";
-import { requireAccess } from "@/lib/access";
+import { requireAccess, type Access } from "@/lib/access";
 import { currentMonth } from "@/lib/dates";
 import {
   latestReportByChapter,
@@ -7,18 +9,27 @@ import {
   listChapters,
 } from "@/lib/data";
 
-/**
- * Layout B: fixed left sidebar + scrolling main column, over the faint
- * site gradient.
- */
-export default async function AppLayout({ children }: LayoutProps<"/">) {
-  const access = await requireAccess();
-  const month = currentMonth();
+type SignedIn = Extract<Access, { role: "hq_admin" | "instructor" }>;
 
-  let items: NavItem[];
+function navItems(access: SignedIn): NavItem[] {
+  return access.role === "hq_admin"
+    ? [
+        { href: "/", label: "Feed", icon: "feed" },
+        { href: "/chapters", label: "Chapters", icon: "building" },
+        { href: "/people", label: "People", icon: "users" },
+      ]
+    : [
+        { href: "/", label: "Feed", icon: "feed" },
+        { href: "/report", label: "Monthly report", icon: "clipboard" },
+      ];
+}
+
+/** Marks what is still owed this month: a count for HQ, a dot for a chapter. */
+async function navItemsWithStatus(access: SignedIn): Promise<NavItem[]> {
+  const month = currentMonth();
+  const items = navItems(access);
 
   if (access.role === "hq_admin") {
-    // Badge the Chapters tab with how many chapters still owe this month.
     const [chapters, latest] = await Promise.all([
       listChapters(),
       latestReportByChapter(),
@@ -26,31 +37,43 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
     const missing = chapters.filter(
       (c) => latest.get(c.id)?.month !== month,
     ).length;
-
-    items = [
-      { href: "/", label: "Feed", icon: "feed" },
-      {
-        href: "/chapters",
-        label: "Chapters",
-        icon: "building",
-        badge: missing || undefined,
-      },
-      { href: "/people", label: "People", icon: "users" },
-    ];
-  } else {
-    const latest = await latestReportForChapter(access.chapter.id);
-    const due = latest?.month !== month;
-
-    items = [
-      { href: "/", label: "Feed", icon: "feed" },
-      {
-        href: "/report",
-        label: "Monthly report",
-        icon: "clipboard",
-        dot: due,
-      },
-    ];
+    return items.map((item) =>
+      item.href === "/chapters"
+        ? { ...item, badge: missing || undefined }
+        : item,
+    );
   }
+
+  const latest = await latestReportForChapter(access.chapter.id);
+  return items.map((item) =>
+    item.href === "/report" ? { ...item, dot: latest?.month !== month } : item,
+  );
+}
+
+function AppSidebar({ access, items }: { access: SignedIn; items: NavItem[] }) {
+  return (
+    <Sidebar
+      items={items}
+      userName={access.name}
+      userEmail={access.email}
+      userRole={access.role === "hq_admin" ? "HQ Admin" : access.chapter.name}
+    />
+  );
+}
+
+async function AppSidebarWithStatus({ access }: { access: SignedIn }) {
+  return <AppSidebar access={access} items={await navItemsWithStatus(access)} />;
+}
+
+/**
+ * Layout B: fixed left sidebar + scrolling main column, over the faint
+ * site gradient.
+ *
+ * Only the access check blocks the page. The sidebar shows at once and its
+ * badges stream in, so no one waits on report counts to see the app.
+ */
+export default async function AppLayout({ children }: LayoutProps<"/">) {
+  const access = await requireAccess();
 
   return (
     <div
@@ -60,14 +83,11 @@ export default async function AppLayout({ children }: LayoutProps<"/">) {
         background: "var(--gradient-site)",
       }}
     >
-      <Sidebar
-        items={items}
-        userName={access.name}
-        userEmail={access.email}
-        userRole={
-          access.role === "hq_admin" ? "HQ Admin" : access.chapter.name
-        }
-      />
+      <Suspense
+        fallback={<AppSidebar access={access} items={navItems(access)} />}
+      >
+        <AppSidebarWithStatus access={access} />
+      </Suspense>
       <div
         style={{
           flex: 1,

@@ -278,15 +278,23 @@ export const latestReportForChapter = cache(
   },
 );
 
+export type ReportSummary = Pick<
+  MonthlyReport,
+  "chapterId" | "month" | "studentsTaught" | "sessionsRun"
+>;
+
 /**
  * Latest report per chapter, for the HQ rollup. Reads the whole collection —
  * fine at BSP's scale (a handful of chapters x 12 months) and avoids needing a
- * composite index per chapter.
+ * composite index per chapter. Fetches only the summary fields, so the long
+ * free-text answers aren't downloaded on every HQ page.
  */
 export const latestReportByChapter = cache(
-  async (): Promise<Map<string, MonthlyReport>> => {
-    const snap = await reports().get();
-    const latest = new Map<string, MonthlyReport>();
+  async (): Promise<Map<string, ReportSummary>> => {
+    const snap = await reports()
+      .select("chapterId", "month", "studentsTaught", "sessionsRun")
+      .get();
+    const latest = new Map<string, ReportSummary>();
 
     for (const doc of snap.docs) {
       const report = toReport(doc);
