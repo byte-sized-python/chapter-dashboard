@@ -62,7 +62,12 @@ function AppSidebar({ access, items }: { access: SignedIn; items: NavItem[] }) {
 }
 
 async function AppSidebarWithStatus({ access }: { access: SignedIn }) {
-  return <AppSidebar access={access} items={await navItemsWithStatus(access)} />;
+  // The badges are optional: if Firestore fails, keep the plain navigation.
+  const items = await navItemsWithStatus(access).catch((error) => {
+    console.error("Could not load sidebar badges", error);
+    return navItems(access);
+  });
+  return <AppSidebar access={access} items={items} />;
 }
 
 /**
