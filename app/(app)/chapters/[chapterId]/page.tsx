@@ -18,13 +18,13 @@ export default async function ChapterDetailPage({
   await requireHqAdmin();
   const { chapterId } = await params;
 
-  const chapter = await getChapter(chapterId);
-  if (!chapter) notFound();
-
-  const [reports, instructors] = await Promise.all([
+  const [chapter, reports, instructors] = await Promise.all([
+    getChapter(chapterId),
     listReportsForChapter(chapterId),
     listMembershipsForChapter(chapterId),
   ]);
+  if (!chapter) notFound();
+
   const month = currentMonth();
   const reported = reports.some((r) => r.month === month);
 

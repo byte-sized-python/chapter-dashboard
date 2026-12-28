@@ -18,16 +18,17 @@ export default async function FeedPage({ searchParams }: PageProps<"/">) {
 
   const raw = typeof params.category === "string" ? params.category : "";
   const category = isPostCategory(raw) ? raw : undefined;
-  const posts = await listPosts(category);
-
   const isHq = access.role === "hq_admin";
 
   // Instructors get a nudge in the header when their report is outstanding.
-  let reportDue = false;
-  if (access.role === "instructor") {
-    const latest = await latestReportForChapter(access.chapter.id);
-    reportDue = latest?.month !== currentMonth();
-  }
+  const [posts, latest] = await Promise.all([
+    listPosts(category),
+    access.role === "instructor"
+      ? latestReportForChapter(access.chapter.id)
+      : null,
+  ]);
+  const reportDue =
+    access.role === "instructor" && latest?.month !== currentMonth();
 
   return (
     <>

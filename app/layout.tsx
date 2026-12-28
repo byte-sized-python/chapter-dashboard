@@ -19,6 +19,7 @@ export const metadata: Metadata = {
   title: "BSP Chapter Hub",
   description:
     "Announcements, resources and monthly reporting for Byte-Sized Python chapters.",
+  robots: { index: false, follow: false },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
