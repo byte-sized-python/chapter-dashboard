@@ -9,21 +9,21 @@
     "lint": "eslint"
   },
   "dependencies": {
-    "@auth0/nextjs-auth0": "^4.33.0",
-    "firebase-admin": "^14.5.1",
-    "lucide-react": "^1.78.0",
-    "next": "^16.4.6",
+    "@auth0/nextjs-auth0": "^4.35.0",
+    "firebase-admin": "^14.7.0",
+    "lucide-react": "^1.98.0",
+    "next": "^16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
     "server-only": "^0.0.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4.3.5",
-    "@types/node": "^26.6.6",
-    "@types/react": "^19.3.0",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "eslint": "^9",
-    "eslint-config-next": "^16.4.6",
+    "eslint-config-next": "^16.5.3",
     "tailwindcss": "^4.3.5",
     "typescript": "^5"
   },
